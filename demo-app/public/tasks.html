@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tasks — TaskMaster Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <div id="nav-container"></div>
+  <div id="toast" data-testid="toast" style="display:none"
+       class="fixed bottom-4 right-4 px-4 py-2 rounded shadow-lg text-white z-50"></div>
+
+  <!-- Confirm Dialog -->
+  <div data-testid="confirm-dialog" id="confirm-dialog" style="display:none; position:fixed; inset:0; z-index:40;">
+    <div class="modal-backdrop" onclick="closeConfirm()"></div>
+    <div class="modal-container">
+      <div class="bg-white rounded-xl shadow-xl p-6 w-80 z-50 relative">
+        <p data-testid="confirm-message" id="confirm-message" class="text-gray-700 mb-4">Are you sure?</p>
+        <div class="flex gap-3 justify-end">
+          <button data-testid="confirm-no-btn" onclick="closeConfirm()"
+                  class="px-4 py-2 bg-gray-200 rounded-lg text-sm hover:bg-gray-300">Cancel</button>
+          <button data-testid="confirm-yes-btn" id="confirm-yes-btn" onclick="doConfirm()"
+                  class="px-4 py-2 bg-red-600 text-white rounded-lg text-sm hover:bg-red-700">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div data-testid="edit-modal" id="edit-modal" style="display:none; position:fixed; inset:0; z-index:40;">
+    <div data-testid="modal-backdrop" class="modal-backdrop" onclick="closeEditModal()"></div>
+    <div class="modal-container">
+      <div class="bg-white rounded-xl shadow-xl p-6 w-full max-w-lg z-50 relative">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-semibold text-gray-800">Edit Task</h3>
+          <button data-testid="modal-close" onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600 text-xl">✕</button>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="text-sm text-gray-600">Title</label>
+            <input data-testid="edit-title-input" id="edit-title-input" type="text"
+                   class="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label class="text-sm text-gray-600">Description</label>
+            <textarea data-testid="edit-desc-input" id="edit-desc-input" rows="2"
+                      class="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-sm text-gray-600">Priority</label>
+              <select data-testid="edit-priority-select" id="edit-priority-select"
+                      class="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:outline-none">
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-sm text-gray-600">Category</label>
+              <select data-testid="edit-category-select" id="edit-category-select"
+                      class="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:outline-none">
+                <option value="">— none —</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="text-sm text-gray-600">Due Date</label>
+            <input data-testid="edit-due-date" id="edit-due-date" type="date"
+                   class="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:outline-none">
+          </div>
+        </div>
+        <div class="flex justify-end gap-3 mt-5">
+          <button data-testid="edit-cancel-btn" onclick="closeEditModal()"
+                  class="px-4 py-2 bg-gray-200 rounded-lg text-sm hover:bg-gray-300">Cancel</button>
+          <button data-testid="edit-save-btn" onclick="saveEdit()"
+                  class="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6">
+      <div class="flex items-center gap-3">
+        <h2 class="text-2xl font-bold text-gray-800">Tasks</h2>
+        <span data-testid="task-count-badge" id="task-count-badge"
+              class="bg-blue-100 text-blue-700 text-sm px-3 py-0.5 rounded-full font-medium">0</span>
+      </div>
+      <button data-testid="add-task-btn" onclick="toggleTaskForm()"
+              class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium flex items-center gap-1">
+        + Add Task
+      </button>
+    </div>
+
+    <!-- Bulk actions bar -->
+    <div data-testid="bulk-action-bar" id="bulk-action-bar" style="display:none"
+         class="bg-blue-50 border border-blue-200 rounded-lg px-4 py-2 mb-4 flex items-center gap-3">
+      <span class="text-sm text-blue-700 font-medium" id="bulk-count">0 selected</span>
+      <button data-testid="bulk-complete-btn" onclick="bulkComplete()"
+              class="text-sm bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700">Mark Complete</button>
+      <button data-testid="bulk-delete-btn" onclick="bulkDelete()"
+              class="text-sm bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700">Delete Selected</button>
+    </div>
+
+    <!-- Add Task Form -->
+    <div data-testid="task-form" id="task-form" style="display:none"
+         class="bg-white rounded-xl shadow p-5 mb-6">
+      <h3 class="font-semibold text-gray-700 mb-4">New Task</h3>
+      <div class="space-y-3">
+        <div>
+          <input data-testid="task-title-input" id="task-title" type="text"
+                 placeholder="Task title *"
+                 class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div>
+          <textarea data-testid="task-desc-input" id="task-desc" rows="2"
+                    placeholder="Description (optional)"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <div>
+            <select data-testid="task-priority-select" id="task-priority"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none">
+              <option value="medium">Medium Priority</option>
+              <option value="high">High Priority</option>
+              <option value="low">Low Priority</option>
+            </select>
+          </div>
+          <div>
+            <select data-testid="task-category-select" id="task-category"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none">
+              <option value="">— Category —</option>
+            </select>
+          </div>
+          <div>
+            <input data-testid="task-due-date" id="task-due-date" type="date"
+                   class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none">
+          </div>
+        </div>
+        <div data-testid="task-form-error" id="task-form-error" style="display:none"
+             class="text-red-600 text-sm">Task title is required.</div>
+        <div class="flex gap-3">
+          <button data-testid="task-submit-btn" onclick="addTask()"
+                  class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 font-medium">
+            Add Task
+          </button>
+          <button data-testid="task-cancel-btn" onclick="toggleTaskForm()"
+                  class="bg-gray-200 px-4 py-2 rounded-lg text-sm hover:bg-gray-300">
+            Cancel
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filters & Search -->
+    <div class="bg-white rounded-xl shadow p-4 mb-4">
+      <div class="flex flex-wrap gap-3 items-center">
+        <input data-testid="search-input" id="search-input" type="text"
+               placeholder="Search tasks…" oninput="renderTasks()"
+               class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 flex-1 min-w-40">
+        <div class="flex gap-1">
+          <button data-testid="filter-all" id="filter-all" onclick="setFilter('all')"
+                  class="px-3 py-1.5 text-sm rounded-lg bg-blue-600 text-white font-medium">All</button>
+          <button data-testid="filter-active" id="filter-active" onclick="setFilter('active')"
+                  class="px-3 py-1.5 text-sm rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300">Active</button>
+          <button data-testid="filter-completed" id="filter-completed" onclick="setFilter('completed')"
+                  class="px-3 py-1.5 text-sm rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300">Completed</button>
+        </div>
+        <select data-testid="priority-filter" id="priority-filter" onchange="renderTasks()"
+                class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none">
+          <option value="all">All Priorities</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <select data-testid="sort-select" id="sort-select" onchange="renderTasks()"
+                class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none">
+          <option value="date-desc">Newest First</option>
+          <option value="date-asc">Oldest First</option>
+          <option value="priority">By Priority</option>
+          <option value="alphabetical">A-Z</option>
+        </select>
+        <select data-testid="items-per-page" id="items-per-page" onchange="renderTasks()"
+                class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none">
+          <option value="5">5 / page</option>
+          <option value="10">10 / page</option>
+          <option value="25">25 / page</option>
+        </select>
+        <button data-testid="select-all-btn" onclick="toggleSelectAll()"
+                class="px-3 py-1.5 text-sm rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300">Select All</button>
+      </div>
+    </div>
+
+    <!-- Task List -->
+    <div data-testid="tasks-list" id="tasks-list" class="space-y-2"></div>
+    <div data-testid="empty-state" id="empty-state" style="display:none"
+         class="text-center py-16 text-gray-400">
+      <div class="text-4xl mb-3">📝</div>
+      <p class="text-lg font-medium">No tasks found</p>
+      <p class="text-sm mt-1">Try a different filter or add a new task.</p>
+    </div>
+    <div data-testid="pagination" id="pagination" style="display:none"
+         class="flex justify-center gap-2 mt-4"></div>
+
+    <!-- ─── Categories Section ─────────────────────────────────────────── -->
+    <div id="categories" class="mt-10">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-bold text-gray-800">Categories</h2>
+        <button data-testid="add-category-btn" onclick="toggleCategoryForm()"
+                class="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm hover:bg-blue-700">+ Add Category</button>
+      </div>
+
+      <!-- Category Form -->
+      <div data-testid="category-form" id="category-form" style="display:none"
+           class="bg-white rounded-xl shadow p-4 mb-4">
+        <div class="flex gap-3 items-end">
+          <div class="flex-1">
+            <label class="text-sm text-gray-600">Category Name</label>
+            <input data-testid="category-name-input" id="cat-name-input" type="text"
+                   placeholder="e.g. Design"
+                   class="w-full border border-gray-300 rounded-lg px-3 py-2 mt-1 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div>
+            <label class="text-sm text-gray-600">Color</label>
+            <input data-testid="category-color-input" id="cat-color-input" type="color" value="#6366f1"
+                   class="w-12 h-10 mt-1 border border-gray-300 rounded-lg cursor-pointer">
+          </div>
+          <button data-testid="category-submit-btn" onclick="addCategory()"
+                  class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700">Add</button>
+          <button data-testid="category-cancel-btn" onclick="toggleCategoryForm()"
+                  class="bg-gray-200 px-4 py-2 rounded-lg text-sm hover:bg-gray-300">Cancel</button>
+        </div>
+      </div>
+
+      <div data-testid="category-list" id="category-list" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+    </div>
+  </main>
+
+  <script src="/js/utils.js"></script>
+  <script>
+    if (!requireAuth()) { /* redirected */ }
+
+    var session = getSession();
+    document.getElementById('nav-container').innerHTML = buildNav('tasks');
+
+    var currentFilter = 'all';
+    var confirmCallback = null;
+    var editingTaskId = null;
+    var selectedTasks = new Set();
+
+    /* ─── Task Form ─────────────────────────────────────────────────── */
+    function toggleTaskForm() {
+      var f = document.getElementById('task-form');
+      f.style.display = f.style.display === 'none' ? 'block' : 'none';
+      if (f.style.display === 'block') populateCategoryDropdown('task-category');
+    }
+
+    function addTask() {
+      var title = document.getElementById('task-title').value.trim();
+      var errEl = document.getElementById('task-form-error');
+      errEl.style.display = 'none';
+      if (!title) { errEl.style.display = 'block'; return; }
+
+      var tasks = getTasks();
+      tasks.push({
+        id: generateId(),
+        title: title,
+        description: document.getElementById('task-desc').value.trim(),
+        priority: document.getElementById('task-priority').value,
+        category: document.getElementById('task-category').value,
+        dueDate: document.getElementById('task-due-date').value,
+        completed: false,
+        userId: session.userId,
+        createdAt: new Date().toISOString().split('T')[0]
+      });
+      saveTasks(tasks);
+
+      document.getElementById('task-title').value = '';
+      document.getElementById('task-desc').value  = '';
+      document.getElementById('task-due-date').value = '';
+      document.getElementById('task-form').style.display = 'none';
+
+      showToast('Task created!', 'success');
+      renderTasks();
+    }
+
+    /* ─── Filter ────────────────────────────────────────────────────── */
+    function setFilter(f) {
+      currentFilter = f;
+      ['all','active','completed'].forEach(function(id) {
+        var btn = document.getElementById('filter-' + id);
+        btn.className = id === f
+          ? 'px-3 py-1.5 text-sm rounded-lg bg-blue-600 text-white font-medium'
+          : 'px-3 py-1.5 text-sm rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300';
+      });
+      renderTasks();
+    }
+
+    /* ─── Render ────────────────────────────────────────────────────── */
+    function renderTasks() {
+      var tasks     = getTasks().filter(function(t) { return t.userId === session.userId; });
+      var query     = document.getElementById('search-input').value.trim().toLowerCase();
+      var priFilter = document.getElementById('priority-filter').value;
+      var sortBy    = document.getElementById('sort-select').value;
+
+      var cats = getCategories();
+      function catName(id) { var c = cats.find(function(c){return c.id===id;}); return c ? c.name : ''; }
+
+      var filtered = tasks.filter(function(t) {
+        if (currentFilter === 'active'    && t.completed)  return false;
+        if (currentFilter === 'completed' && !t.completed) return false;
+        if (priFilter !== 'all' && t.priority !== priFilter) return false;
+        if (query && !t.title.toLowerCase().includes(query) &&
+            !t.description.toLowerCase().includes(query)) return false;
+        return true;
+      });
+
+      filtered.sort(function(a, b) {
+        if (sortBy === 'date-asc')    return a.createdAt > b.createdAt ? 1 : -1;
+        if (sortBy === 'date-desc')   return a.createdAt < b.createdAt ? 1 : -1;
+        if (sortBy === 'alphabetical') return a.title.localeCompare(b.title);
+        if (sortBy === 'priority') {
+          var ord = { high: 0, medium: 1, low: 2 };
+          return ord[a.priority] - ord[b.priority];
+        }
+        return 0;
+      });
+
+      var list = document.getElementById('tasks-list');
+      var empty = document.getElementById('empty-state');
+      var badge = document.getElementById('task-count-badge');
+      badge.textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        list.innerHTML = ''; empty.style.display = 'block';
+      } else {
+        empty.style.display = 'none';
+        list.innerHTML = filtered.map(function(t) {
+          var checked = t.completed ? 'checked' : '';
+          var cn = catName(t.category);
+          return `
+          <div data-testid="task-item" data-task-id="${t.id}"
+               class="bg-white rounded-lg shadow-sm p-4 flex items-start gap-3 ${t.completed ? 'task-completed' : ''}">
+            <input data-testid="task-checkbox" type="checkbox" ${checked}
+                   class="mt-0.5 accent-blue-600 cursor-pointer w-4 h-4"
+                   onchange="toggleComplete('${t.id}', this.checked)">
+            <input type="checkbox" class="bulk-check mt-0.5 accent-indigo-600 cursor-pointer w-4 h-4"
+                   data-id="${t.id}" onchange="updateBulkBar()">
+            <div class="flex-1 min-w-0">
+              <p data-testid="task-title-text" class="font-medium text-gray-800 ${t.completed ? 'line-through text-gray-400' : ''}">${t.title}</p>
+              ${t.description ? '<p class="text-sm text-gray-500 truncate mt-0.5">' + t.description + '</p>' : ''}
+              <div class="flex flex-wrap gap-2 mt-1">
+                <span data-testid="task-priority-badge" class="priority-${t.priority}">${t.priority}</span>
+                ${cn ? '<span data-testid="task-category-badge" class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">' + cn + '</span>' : ''}
+                ${t.dueDate ? '<span data-testid="task-due-date-text" class="text-xs text-gray-400">📅 ' + t.dueDate + '</span>' : ''}
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button data-testid="task-edit-btn" onclick="openEditModal('${t.id}')"
+                      class="text-blue-500 hover:text-blue-700 text-sm px-2 py-1 rounded hover:bg-blue-50">Edit</button>
+              <button data-testid="task-delete-btn" onclick="promptDelete('${t.id}')"
+                      class="text-red-500 hover:text-red-700 text-sm px-2 py-1 rounded hover:bg-red-50">Delete</button>
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      updateBulkBar();
+    }
+
+    /* ─── Toggle Complete ───────────────────────────────────────────── */
+    function toggleComplete(id, completed) {
+      var tasks = getTasks();
+      var task = tasks.find(function(t) { return t.id === id; });
+      if (task) { task.completed = completed; saveTasks(tasks); }
+      renderTasks();
+    }
+
+    /* ─── Delete ────────────────────────────────────────────────────── */
+    function promptDelete(id) {
+      confirmCallback = function() {
+        var tasks = getTasks().filter(function(t) { return t.id !== id; });
+        saveTasks(tasks);
+        showToast('Task deleted', 'success');
+        renderTasks();
+      };
+      document.getElementById('confirm-message').textContent = 'Delete this task? This cannot be undone.';
+      document.getElementById('confirm-dialog').style.display = 'block';
+    }
+    function closeConfirm() {
+      document.getElementById('confirm-dialog').style.display = 'none';
+      confirmCallback = null;
+    }
+    function doConfirm() {
+      if (confirmCallback) confirmCallback();
+      closeConfirm();
+    }
+
+    /* ─── Edit Modal ────────────────────────────────────────────────── */
+    function openEditModal(id) {
+      var tasks = getTasks();
+      var task = tasks.find(function(t) { return t.id === id; });
+      if (!task) return;
+      editingTaskId = id;
+      document.getElementById('edit-title-input').value    = task.title;
+      document.getElementById('edit-desc-input').value     = task.description;
+      document.getElementById('edit-priority-select').value = task.priority;
+      document.getElementById('edit-due-date').value       = task.dueDate;
+      populateCategoryDropdown('edit-category-select', task.category);
+      document.getElementById('edit-modal').style.display = 'block';
+    }
+    function closeEditModal() {
+      document.getElementById('edit-modal').style.display = 'none';
+      editingTaskId = null;
+    }
+    function saveEdit() {
+      var tasks = getTasks();
+      var task = tasks.find(function(t) { return t.id === editingTaskId; });
+      if (!task) return;
+      task.title       = document.getElementById('edit-title-input').value.trim();
+      task.description = document.getElementById('edit-desc-input').value.trim();
+      task.priority    = document.getElementById('edit-priority-select').value;
+      task.category    = document.getElementById('edit-category-select').value;
+      task.dueDate     = document.getElementById('edit-due-date').value;
+      saveTasks(tasks);
+      closeEditModal();
+      showToast('Task updated!', 'success');
+      renderTasks();
+    }
+
+    /* ─── Bulk ──────────────────────────────────────────────────────── */
+    function updateBulkBar() {
+      var checks = document.querySelectorAll('.bulk-check:checked');
+      var bar = document.getElementById('bulk-action-bar');
+      document.getElementById('bulk-count').textContent = checks.length + ' selected';
+      bar.style.display = checks.length > 0 ? 'flex' : 'none';
+    }
+    function toggleSelectAll() {
+      var checks = document.querySelectorAll('.bulk-check');
+      var allChecked = Array.from(checks).every(function(c) { return c.checked; });
+      checks.forEach(function(c) { c.checked = !allChecked; });
+      updateBulkBar();
+    }
+    function bulkDelete() {
+      var ids = Array.from(document.querySelectorAll('.bulk-check:checked')).map(function(c) { return c.dataset.id; });
+      var tasks = getTasks().filter(function(t) { return !ids.includes(t.id); });
+      saveTasks(tasks);
+      showToast(ids.length + ' task(s) deleted', 'success');
+      renderTasks();
+    }
+    function bulkComplete() {
+      var ids = Array.from(document.querySelectorAll('.bulk-check:checked')).map(function(c) { return c.dataset.id; });
+      var tasks = getTasks();
+      tasks.forEach(function(t) { if (ids.includes(t.id)) t.completed = true; });
+      saveTasks(tasks);
+      showToast(ids.length + ' task(s) marked complete', 'success');
+      renderTasks();
+    }
+
+    /* ─── Categories ────────────────────────────────────────────────── */
+    function populateCategoryDropdown(selectId, selected) {
+      var sel = document.getElementById(selectId);
+      var cats = getCategories().filter(function(c) { return c.userId === session.userId; });
+      sel.innerHTML = '<option value="">— Category —</option>' +
+        cats.map(function(c) {
+          return '<option value="' + c.id + '"' + (selected === c.id ? ' selected' : '') + '>' + c.name + '</option>';
+        }).join('');
+    }
+
+    function toggleCategoryForm() {
+      var f = document.getElementById('category-form');
+      f.style.display = f.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function addCategory() {
+      var name  = document.getElementById('cat-name-input').value.trim();
+      var color = document.getElementById('cat-color-input').value;
+      if (!name) return;
+      var cats = getCategories();
+      cats.push({ id: generateId(), name: name, color: color, userId: session.userId });
+      saveCategories(cats);
+      document.getElementById('cat-name-input').value = '';
+      document.getElementById('category-form').style.display = 'none';
+      showToast('Category added!', 'success');
+      renderCategories();
+    }
+
+    function renderCategories() {
+      var cats  = getCategories().filter(function(c) { return c.userId === session.userId; });
+      var tasks = getTasks().filter(function(t) { return t.userId === session.userId; });
+      var list  = document.getElementById('category-list');
+      list.innerHTML = cats.map(function(c) {
+        var count = tasks.filter(function(t) { return t.category === c.id; }).length;
+        return `
+        <div data-testid="category-item" data-category-id="${c.id}"
+             class="bg-white rounded-xl shadow p-4">
+          <div class="flex items-center gap-2 mb-2">
+            <span data-testid="category-color" class="w-4 h-4 rounded-full inline-block"
+                  style="background-color:${c.color}"></span>
+            <span data-testid="category-name" class="font-medium text-gray-800">${c.name}</span>
+          </div>
+          <p data-testid="category-task-count" class="text-sm text-gray-500">${count} task(s)</p>
+          <div class="flex gap-2 mt-2">
+            <button data-testid="category-edit-btn" onclick="editCategory('${c.id}')"
+                    class="text-blue-500 hover:underline text-xs">Edit</button>
+            <button data-testid="category-delete-btn" onclick="deleteCategory('${c.id}')"
+                    class="text-red-500 hover:underline text-xs">Delete</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function editCategory(id) {
+      var cats = getCategories();
+      var cat = cats.find(function(c) { return c.id === id; });
+      if (!cat) return;
+      var newName = prompt('Edit category name:', cat.name);
+      if (newName && newName.trim()) {
+        cat.name = newName.trim();
+        saveCategories(cats);
+        renderCategories();
+        showToast('Category updated', 'success');
+      }
+    }
+
+    function deleteCategory(id) {
+      confirmCallback = function() {
+        var cats = getCategories().filter(function(c) { return c.id !== id; });
+        saveCategories(cats);
+        showToast('Category deleted', 'success');
+        renderCategories();
+      };
+      document.getElementById('confirm-message').textContent = 'Delete this category?';
+      document.getElementById('confirm-dialog').style.display = 'block';
+    }
+
+    /* ─── Init ──────────────────────────────────────────────────────── */
+    populateCategoryDropdown('task-category');
+    renderTasks();
+    renderCategories();
+
+    // Anchor scroll to categories
+    if (window.location.hash === '#categories') {
+      document.getElementById('categories').scrollIntoView({ behavior: 'smooth' });
+    }
+  </script>
+</body>
+</html>

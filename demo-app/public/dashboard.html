@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — TaskMaster Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <div id="nav-container"></div>
+  <div id="toast" data-testid="toast" style="display:none"
+       class="fixed bottom-4 right-4 px-4 py-2 rounded shadow-lg text-white z-50"></div>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h2 data-testid="page-title" class="text-2xl font-bold text-gray-800">Dashboard</h2>
+        <p data-testid="dashboard-welcome" id="dashboard-welcome" class="text-gray-500 mt-1"></p>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div class="bg-white rounded-xl shadow p-5 text-center">
+        <p class="text-3xl font-bold text-blue-600" data-testid="total-tasks" id="total-tasks">0</p>
+        <p class="text-sm text-gray-500 mt-1">Total Tasks</p>
+      </div>
+      <div class="bg-white rounded-xl shadow p-5 text-center">
+        <p class="text-3xl font-bold text-green-600" data-testid="completed-count" id="completed-count">0</p>
+        <p class="text-sm text-gray-500 mt-1">Completed</p>
+      </div>
+      <div class="bg-white rounded-xl shadow p-5 text-center">
+        <p class="text-3xl font-bold text-yellow-600" data-testid="pending-count" id="pending-count">0</p>
+        <p class="text-sm text-gray-500 mt-1">Pending</p>
+      </div>
+      <div class="bg-white rounded-xl shadow p-5 text-center">
+        <p class="text-3xl font-bold text-red-600" data-testid="high-priority-count" id="high-priority-count">0</p>
+        <p class="text-sm text-gray-500 mt-1">High Priority</p>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-6">
+      <!-- Recent Tasks -->
+      <div class="bg-white rounded-xl shadow p-5">
+        <h3 class="font-semibold text-gray-700 mb-4">Recent Tasks</h3>
+        <div data-testid="recent-tasks" id="recent-tasks" class="space-y-2"></div>
+      </div>
+
+      <!-- Quick Add -->
+      <div class="bg-white rounded-xl shadow p-5">
+        <h3 class="font-semibold text-gray-700 mb-4">Quick Add Task</h3>
+        <form data-testid="quick-add-form" onsubmit="quickAddTask(event)" class="flex gap-2">
+          <input data-testid="quick-task-input" id="quick-task-input" type="text"
+                 placeholder="Type a task and press Enter…"
+                 class="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+          <button data-testid="quick-add-btn" type="submit"
+                  class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium">
+            Add
+          </button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/utils.js"></script>
+  <script>
+    if (!requireAuth()) { /* redirected */ }
+
+    document.getElementById('nav-container').innerHTML = buildNav('dashboard');
+
+    var session = getSession();
+    document.getElementById('dashboard-welcome').textContent = 'Welcome back, ' + session.name + '!';
+
+    function refreshStats() {
+      var tasks = getTasks().filter(function(t) { return t.userId === session.userId; });
+      var completed   = tasks.filter(function(t) { return t.completed; });
+      var pending     = tasks.filter(function(t) { return !t.completed; });
+      var highPriority = tasks.filter(function(t) { return t.priority === 'high'; });
+
+      document.getElementById('total-tasks').textContent      = tasks.length;
+      document.getElementById('completed-count').textContent  = completed.length;
+      document.getElementById('pending-count').textContent    = pending.length;
+      document.getElementById('high-priority-count').textContent = highPriority.length;
+
+      var recent = tasks.slice(-3).reverse();
+      var container = document.getElementById('recent-tasks');
+      container.innerHTML = recent.length === 0
+        ? '<p class="text-gray-400 text-sm">No tasks yet.</p>'
+        : recent.map(function(t) {
+            return '<div data-testid="recent-task-item" class="flex items-center gap-2 text-sm p-2 rounded-lg border ' +
+                   (t.completed ? 'bg-gray-50 text-gray-400' : 'bg-blue-50 text-gray-700') + '">' +
+                   '<span class="' + (t.completed ? 'line-through' : '') + ' flex-1">' + t.title + '</span>' +
+                   '<span class="priority-' + t.priority + '">' + t.priority + '</span></div>';
+          }).join('');
+    }
+
+    function quickAddTask(e) {
+      e.preventDefault();
+      var input = document.getElementById('quick-task-input');
+      var title = input.value.trim();
+      if (!title) return;
+      var tasks = getTasks();
+      tasks.push({
+        id: generateId(), title: title, description: '', priority: 'medium',
+        category: '', dueDate: '', completed: false,
+        userId: session.userId, createdAt: new Date().toISOString().split('T')[0]
+      });
+      saveTasks(tasks);
+      input.value = '';
+      showToast('Task added!', 'success');
+      refreshStats();
+    }
+
+    refreshStats();
+  </script>
+</body>
+</html>

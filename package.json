@@ -1,0 +1,31 @@
+{
+  "name": "playwright-mcp-server-poc",
+  "version": "1.0.0",
+  "description": "POC: Playwright MCP Server with 100+ test cases for TaskMaster Pro demo app",
+  "scripts": {
+    "dev": "node demo-app/server.js",
+    "test": "npx playwright test",
+    "test:ui": "npx playwright test --ui",
+    "test:report": "npx playwright show-report",
+    "test:headed": "npx playwright test --headed",
+    "test:debug": "npx playwright test --debug",
+    "mcp:start": "playwright-mcp",
+    "demo": "npx ts-node demo/run-demo.ts",
+    "install:browsers": "npx playwright install chromium firefox"
+  },
+  "overrides": {
+    "@playwright/test": "^1.60.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.60.0",
+    "@types/node": "^22.0.0",
+    "docx": "^9.6.1",
+    "typescript": "^5.8.3"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@playwright/mcp": "^0.0.75",
+    "express": "^4.21.2",
+    "ts-node": "^10.9.2"
+  }
+}

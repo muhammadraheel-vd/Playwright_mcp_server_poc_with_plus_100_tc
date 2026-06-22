@@ -1,0 +1,45 @@
+/* TaskMaster Pro — Custom Styles */
+
+.nav-active {
+  font-weight: 700;
+  border-bottom: 2px solid #3B82F6;
+  color: #3B82F6;
+}
+
+.task-completed .task-title-text {
+  text-decoration: line-through;
+  opacity: 0.5;
+}
+
+.priority-high  { background-color: #FEE2E2; color: #DC2626; padding: 2px 8px; border-radius: 9999px; font-size: 0.75rem; }
+.priority-medium { background-color: #FEF3C7; color: #D97706; padding: 2px 8px; border-radius: 9999px; font-size: 0.75rem; }
+.priority-low   { background-color: #D1FAE5; color: #059669; padding: 2px 8px; border-radius: 9999px; font-size: 0.75rem; }
+
+#toast {
+  display: none;
+  transition: opacity 0.3s ease;
+  z-index: 9999;
+}
+
+/* Dark mode */
+body.dark { background-color: #1F2937; color: #F9FAFB; }
+body.dark .bg-white { background-color: #374151; }
+body.dark .text-gray-800 { color: #F9FAFB; }
+body.dark .border-gray-200 { border-color: #4B5563; }
+body.dark nav { background-color: #111827; }
+
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 40;
+}
+.modal-container {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 50;
+}
+
+[data-testid="edit-modal"],
+[data-testid="confirm-dialog"],
+[data-testid="category-form"],
+[data-testid="task-form"],
+[data-testid="password-form"],
+[data-testid="user-menu-dropdown"] {
+  /* controlled by JS display property */
+}
